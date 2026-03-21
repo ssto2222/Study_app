@@ -2,7 +2,9 @@ import streamlit as st
 from src.database import init_supabase
 from tabs.exercise import render_exercise
 from tabs.dashboard import render_dashboard
-from src.generator import fetch_and_process_law
+
+# app.py (修正後)
+from src.generator import fetch_and_process_selection, fetch_and_process_true_false
 from tabs.admin import render_admin
 
 db = init_supabase()
