@@ -7,35 +7,23 @@ def init_supabase():
 
 def get_random_quiz(db):
     try:
-        # IDのみ取得
-        res = db.table("quiz_data").select("id").execute()
-        
-        # データが空の場合のハンドリング
-        if not res.data or len(res.data) == 0:
-            return None
-            
-        target_id = random.choice(res.data)["id"]
-        
-        # IDで1件取得
-        final_res = db.table("quiz_data").select("*").eq("id", target_id).execute()
-        return final_res.data[0] if final_res.data else None
-        
-    except Exception as e:
-        # ログに詳細を表示（デバッグ用）
-        st.error(f"DB Error: {e}")
-        return None
+        if "quiz_history" not in st.session_state:
+            st.session_state.quiz_history = []
 
-def save_log(db, quiz_id, law_name, is_correct):
-    # ログテーブル（user_logs）も作成されている必要があります
-    try:
-        db.table("user_logs").insert({
-            "quiz_id": quiz_id, 
-            "law_name": law_name, 
-            "is_correct": is_correct
-        }).execute()
-    except:
-        pass # ログ保存失敗でアプリを止めない
+        res = db.table("quiz_data").select("id").execute()
+        if not res.data: return None
         
-def get_all_logs(db):
-    res = db.table("user_logs").select("*").execute()
-    return res.data
+        all_ids = [r["id"] for r in res.data]
+        # 履歴にない問題を優先（直近10件除外）
+        avail = [i for i in all_ids if i not in st.session_state.quiz_history]
+        
+        if not avail:
+            avail = all_ids
+            st.session_state.quiz_history = []
+
+        tid = random.choice(avail)
+        st.session_state.quiz_history.append(tid)
+        st.session_state.quiz_history = st.session_state.quiz_history[-10:]
+
+        return db.table("quiz_data").select("*").eq("id", tid).execute().data[0]
+    except: return None
