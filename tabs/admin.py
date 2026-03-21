@@ -1,5 +1,6 @@
 import streamlit as st
 from src.generator import fetch_and_process_law
+import pandas as pd
 
 def render_admin(db):
     st.header("🛠 管理者専用コンソール")
