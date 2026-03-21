@@ -1,0 +1,22 @@
+# --- Streamlit Secrets (絶対に公開禁止) ---
+.streamlit/secrets.toml
+
+# --- Python キャッシュ ---
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# --- ローカルのデータキャッシュ (e-Govから取得したXML等) ---
+data/law_xml/*
+!data/law_xml/.gitkeep
+
+# --- OS・エディタ関連 ---
+.DS_Store
+.vscode/
+.idea/
+
+# --- 仮想環境 ---
+venv/
+.venv/
+env/
