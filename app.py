@@ -1,3 +1,10 @@
+# app.py の1行目に追加
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+import streamlit as st
+# ... その後に続く from src... などのインポー
 import streamlit as st
 from src.database import init_supabase
 from tabs.exercise import render_exercise
