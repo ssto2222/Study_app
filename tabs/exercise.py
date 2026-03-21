@@ -1,21 +1,27 @@
 import streamlit as st
 from src.database import get_random_quiz, save_log
 
-def render_exercise(db):
-    # --- 1. セッション状態の初期化 (Error Prevention) ---
-    if "current_quiz" not in st.session_state:
-        st.session_state.current_quiz = get_random_quiz(db)
-        st.session_state.answered = False
-        st.session_state.user_selection = {}
+# tabs/exercise.py の冒頭を以下に差し替え
 
-    # 問題が取得できなかった場合（DBが空など）
-    if st.session_state.current_quiz is None:
-        st.warning("⚠️ 表示できる問題がありません。管理者画面から問題を生成してください。")
-        if st.button("再読み込み"):
+def render_exercise(db):
+    # --- 1. セッション状態の初期化 (より安全な書き方) ---
+    
+    # .get() を使うことで AttributeError を回避
+    if st.session_state.get("current_quiz") is None:
+        # 初回アクセス時、または「次の問題」で del された直後にここを通る
+        with st.spinner("問題を読み込み中..."):
             st.session_state.current_quiz = get_random_quiz(db)
-            st.rerun()
+            st.session_state.answered = False
+            if "logged" in st.session_state:
+                del st.session_state.logged
+
+    # DBが空、あるいは取得に失敗した場合のガード
+    q = st.session_state.get("current_quiz")
+    if q is None:
+        st.warning("⚠️ 表示できる問題がありません。管理者画面から問題を生成してください。")
         return
 
+    # ここから先は q が確実に存在するので、q['law_name'] などが使える
     q = st.session_state.current_quiz
     quiz_type = q.get("quiz_type", "selection") # デフォルトは穴埋め
 
