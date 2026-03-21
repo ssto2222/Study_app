@@ -2,34 +2,29 @@ import streamlit as st
 from src.database import get_random_quiz, save_log
 
 def render_exercise(db):
-    if "current_quiz" not in st.session_state:
-        st.session_state.current_quiz = get_random_quiz(db)
-        st.session_state.answered = False
-
     q = st.session_state.current_quiz
-    if not q:
-        st.write("問題がありません。管理者画面から追加してください。")
-        return
+    
+    # 共通のヘッダー情報
+    st.caption(f"{q['law_name']} | {q['article_title']} | {'過去問' if q['is_past_exam'] else '予想問'}")
+    st.markdown(f"#### {q['question_text']}")
 
-    st.subheader(f"📖 {q['law_name']} {q['article_title']}")
-    st.info(q['question_text'])
-
-    ans_data = q['answer_json']
-    user_inputs = {}
-    cols = st.columns(len(ans_data))
-    for i, label in enumerate(ans_data.keys()):
-        user_inputs[label] = cols[i].text_input(label, key=f"ex_{q['id']}_{i}")
-
-    if st.button("回答する"):
-        st.session_state.answered = True
-        correct = all([user_inputs[l].strip() == v.strip() for l, v in ans_data.items()])
-        save_log(db, q['id'], q['law_name'], correct)
-        if correct: st.success("正解！")
-        else:
-            st.error("不正解...")
-            st.json(ans_data)
-
-    if st.session_state.answered and st.button("次の問題"):
-        st.session_state.current_quiz = get_random_quiz(db)
-        st.session_state.answered = False
-        st.rerun()
+    if q['quiz_type'] == 'selection':
+        # --- 穴埋め式のUI (前回作成した5択) ---
+        render_selection_ui(q)
+        
+    elif q['quiz_type'] == 'true_false':
+        # --- ◯×式のUI ---
+        ans_data = q['answer_data']
+        col1, col2 = st.columns(2)
+        user_ans = None
+        with col1:
+            if st.button("◯", use_container_width=True): user_ans = "◯"
+        with col2:
+            if st.button("×", use_container_width=True): user_ans = "×"
+            
+        if user_ans:
+            if user_ans == ans_data['correct_answer']:
+                st.success("正解！")
+            else:
+                st.error(f"不正解（正解は {ans_data['correct_answer']}）")
+            st.info(f"【解説】\n{ans_data['explanation']}")
