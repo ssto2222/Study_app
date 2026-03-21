@@ -53,6 +53,65 @@ def get_random_quiz(db):
         st.error("問題の読み込み中にエラーが発生しました。")
         print(f"Database Error (get_quiz): {e}")
         return None
+        
+ import pandas as pd
+
+def get_subject_stats(db):
+    """科目ごとの問題数、回答済み数、ミス数を取得"""
+    try:
+        # 全問題のリストを取得
+        all_q = db.table("quiz_data").select("law_name").execute().data
+        # 回答履歴（user_logs）を取得
+        logs = db.table("user_logs").select("law_name, is_correct").execute().data
+        
+        df_q = pd.DataFrame(all_q)
+        df_l = pd.DataFrame(logs)
+        
+        stats = {}
+        if not df_q.empty:
+            subjects = df_q['law_name'].unique()
+            for sub in subjects:
+                sub_q = df_q[df_q['law_name'] == sub]
+                total = len(sub_q)
+                
+                # 回答履歴がある場合
+                if not df_l.empty:
+                    sub_l = df_l[df_l['law_name'] == sub]
+                    solved_count = len(sub_l)
+                    miss_count = len(sub_l[sub_l['is_correct'] == False])
+                else:
+                    solved_count = 0
+                    miss_count = 0
+                
+                stats[sub] = {
+                    "total": total,
+                    "solved": solved_count,
+                    "miss": miss_count,
+                    "progress": min(1.0, solved_count / total) if total > 0 else 0
+                }
+        return stats
+    except Exception as e:
+        print(f"Stats Error: {e}")
+        return {}
+
+def get_random_quiz_by_subject(db, subject):
+    """特定の科目の問題のみをランダムに取得（履歴考慮）"""
+    res = db.table("quiz_data").select("id").eq("law_name", subject).execute()
+    if not res.data:
+        return None
+    
+    all_ids = [r['id'] for r in res.data]
+    # 直近の履歴を除外
+    history = st.session_state.get("quiz_history", [])
+    avail = [i for i in all_ids if i not in history]
+    
+    target_id = random.choice(avail if avail else all_ids)
+    
+    # 履歴を更新
+    history.append(target_id)
+    st.session_state.quiz_history = history[-10:]
+    
+    return db.table("quiz_data").select("*").eq("id", target_id).execute().data[0]
 
 def save_log(db, quiz_id, law_name, is_correct):
     """
